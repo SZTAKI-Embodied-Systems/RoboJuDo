@@ -165,6 +165,14 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
 ```
 
+**Alternative: uv** (no conda/pyenv needed, `uv venv` downloads Python itself)
+
+```bash
+uv venv --python 3.11 .venv && source .venv/bin/activate
+uv pip install torch --index-url https://download.pytorch.org/whl/cpu   # optional, cpu version
+uv pip install -e .
+```
+
 ## 2️⃣ Install Optional Modules
 
 RoboJuDo is a **plug-and-play framework**. After a minimal default installation, you can selectively configure and install only the modules you need.
@@ -196,6 +204,17 @@ python submodule_install.py
 # Or specify modules to install with args
 # python submodule_install.py unitree_cpp
 ```
+
+> Using uv: run the script inside the activated `.venv` (it calls `uv pip install` since uv venvs have no pip), or do it by hand:
+> ```bash
+> git submodule update --init third_party/mujoco_viewer
+> git -C third_party/mujoco_viewer apply ../patches/mujoco_viewer.patch
+> uv pip install -e third_party/mujoco_viewer
+> ```
+> The patched viewer works with current MuJoCo (4.x); the patch includes the fix for the `mjv_moveCamera` signature change in MuJoCo 3.11.
+
+> Unitree SDK with uv (real robot only): `unitree_sdk2py` builds `cyclonedds`, which needs the CycloneDDS install, e.g.
+> `CYCLONEDDS_HOME=~/cyclonedds/install uv pip install -e ~/unitree_sdk2_python` (see the SDK README).
 
 # 📖Quick Start
 

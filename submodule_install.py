@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,13 @@ def run(cmd, cwd=None):
         subprocess.run(cmd, shell=True, cwd=cwd, check=True)
     except subprocess.CalledProcessError as e:
         print(f"Command failed with error: {e}")
+
+
+def pip_install_cmd():
+    """pip of the running interpreter; uv venvs have no pip (unless created with --seed), so use `uv pip`."""
+    if importlib.util.find_spec("pip") is not None:
+        return f'"{sys.executable}" -m pip install -e'
+    return f'uv pip install --python "{sys.executable}" -e'
 
 
 def load_config():
@@ -67,7 +75,7 @@ def install_submodules(selected=None):
         if (extra_packages := info.get("extra_packages", None)) is not None:
             packages += extra_packages
         for pkg in packages:
-            run(f"pip install -e {pkg}")
+            run(f"{pip_install_cmd()} {pkg}")
 
 
 if __name__ == "__main__":
