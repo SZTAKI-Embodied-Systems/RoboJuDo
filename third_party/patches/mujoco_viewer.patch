@@ -1,3 +1,36 @@
+diff --git a/mujoco_viewer/callbacks.py b/mujoco_viewer/callbacks.py
+index 39ce6a7..9ee4609 100644
+--- a/mujoco_viewer/callbacks.py
++++ b/mujoco_viewer/callbacks.py
+@@ -180,13 +180,21 @@ class Callbacks:
+                     self.scn,
+                     self.pert)
+             else:
+-                mujoco.mjv_moveCamera(
+-                    self.model,
+-                    action,
+-                    dx / height,
+-                    dy / height,
+-                    self.scn,
+-                    self.cam)
++                try:  # MuJoCo >= 3.11 dropped the `scn` argument
++                    mujoco.mjv_moveCamera(
++                        self.model,
++                        action,
++                        dx / height,
++                        dy / height,
++                        self.cam)
++                except TypeError:
++                    mujoco.mjv_moveCamera(
++                        self.model,
++                        action,
++                        dx / height,
++                        dy / height,
++                        self.scn,
++                        self.cam)
+ 
+         self._last_mouse_x = int(self._scale * xpos)
+         self._last_mouse_y = int(self._scale * ypos)
 diff --git a/mujoco_viewer/mujoco_viewer.py b/mujoco_viewer/mujoco_viewer.py
 index a86a1d6..d1bcc61 100644
 --- a/mujoco_viewer/mujoco_viewer.py
