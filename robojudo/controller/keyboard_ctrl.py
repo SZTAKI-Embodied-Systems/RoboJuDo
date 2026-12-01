@@ -13,9 +13,12 @@ class KeyboardCtrl(Controller):
     def __init__(self, cfg_ctrl: KeyboardCtrlCfg, env=None, **kwargs):  # TODO
         super().__init__(cfg_ctrl=cfg_ctrl, env=env, **kwargs)
 
-        self.event_queue = Queue(maxsize=100)
-        self.keyboard_thread = KeyboardThread(self.event_queue)
-        self.keyboard_thread.start()
+        # Prefer the env's own key events (viewer window, works on Wayland); else global pynput listener.
+        self.event_queue = getattr(env, "key_event_queue", None)
+        if self.event_queue is None:
+            self.event_queue = Queue(maxsize=100)
+            self.keyboard_thread = KeyboardThread(self.event_queue)
+            self.keyboard_thread.start()
 
         self.reset()
 

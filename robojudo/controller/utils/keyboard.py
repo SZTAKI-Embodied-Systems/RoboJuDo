@@ -2,7 +2,6 @@ import time
 from queue import Queue
 from threading import Thread
 
-from pynput import keyboard  # TODO: fix DISPLAY error on Linux without GUI
 
 
 class KeyboardThread(Thread):
@@ -11,6 +10,8 @@ class KeyboardThread(Thread):
         self.event_queue = event_queue
 
     def run(self):
+        from pynput import keyboard  # lazy: needs an X display (fails on pure Wayland / headless)
+
         def on_press(key):
             key_name = self.get_key_name(key)
             event = {

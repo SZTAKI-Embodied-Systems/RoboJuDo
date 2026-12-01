@@ -1,6 +1,8 @@
 import logging
+import queue
 import time
 
+import glfw
 import mujoco
 import mujoco_viewer
 import numpy as np
@@ -39,6 +41,10 @@ class MujocoEnv(Environment):
             hide_menus=True,
             diable_key_callbacks=True,
         )
+        # Key events from the viewer window (works on X11 and Wayland; needs window focus).
+        # KeyboardCtrl reads this queue instead of a global pynput listener.
+        self.key_event_queue: queue.Queue = queue.Queue(maxsize=100)
+        glfw.set_key_callback(self.viewer.window, self._on_key)
         self.viewer.cam.distance = 3.0
         self.viewer.cam.elevation = -10.0
         self.viewer.cam.azimuth = 180.0
@@ -55,6 +61,26 @@ class MujocoEnv(Environment):
         self._apply_random_heading()
 
         self.update()  # get initial state
+
+    _SPECIAL_KEYS = {glfw.KEY_ESCAPE: "Key.esc", glfw.KEY_ENTER: "Key.enter", glfw.KEY_SPACE: "Key.space"}
+
+    def _on_key(self, window, key, scancode, action, mods):
+        """GLFW key callback: forward press/release as the same event dicts as the pynput thread."""
+        if action == glfw.REPEAT:
+            return
+        name = glfw.get_key_name(key, scancode) or self._SPECIAL_KEYS.get(key)
+        if name is None:
+            return
+        event = {
+            "type": "keyboard",
+            "name": name,
+            "pressed": action == glfw.PRESS,
+            "timestamp": time.time(),
+        }
+        try:
+            self.key_event_queue.put_nowait(event)
+        except queue.Full:
+            pass
 
     def _apply_random_heading(self):
         """Rotate the root body by a random yaw if random_heading is enabled."""
