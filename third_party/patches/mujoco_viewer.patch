@@ -1,36 +1,38 @@
 diff --git a/mujoco_viewer/callbacks.py b/mujoco_viewer/callbacks.py
-index 39ce6a7..9ee4609 100644
+index 39ce6a7..b48cee3 100644
 --- a/mujoco_viewer/callbacks.py
 +++ b/mujoco_viewer/callbacks.py
-@@ -180,13 +180,21 @@ class Callbacks:
+@@ -8,6 +8,14 @@ from threading import Lock
+ MUJOCO_VERSION = tuple(map(int, mujoco.__version__.split('.')))
+ 
+ 
++def _move_camera(model, action, reldx, reldy, scn, cam):
++    """mjv_moveCamera dropped its `scn` argument in MuJoCo 3.11; support both signatures."""
++    try:
++        mujoco.mjv_moveCamera(model, action, reldx, reldy, cam)
++    except TypeError:
++        mujoco.mjv_moveCamera(model, action, reldx, reldy, scn, cam)
++
++
+ class Callbacks:
+     def __init__(self, hide_menus):
+         self._gui_lock = Lock()
+@@ -180,7 +188,7 @@ class Callbacks:
                      self.scn,
                      self.pert)
              else:
 -                mujoco.mjv_moveCamera(
--                    self.model,
--                    action,
--                    dx / height,
--                    dy / height,
--                    self.scn,
--                    self.cam)
-+                try:  # MuJoCo >= 3.11 dropped the `scn` argument
-+                    mujoco.mjv_moveCamera(
-+                        self.model,
-+                        action,
-+                        dx / height,
-+                        dy / height,
-+                        self.cam)
-+                except TypeError:
-+                    mujoco.mjv_moveCamera(
-+                        self.model,
-+                        action,
-+                        dx / height,
-+                        dy / height,
-+                        self.scn,
-+                        self.cam)
++                _move_camera(
+                     self.model,
+                     action,
+                     dx / height,
+@@ -318,5 +326,5 @@ class Callbacks:
  
-         self._last_mouse_x = int(self._scale * xpos)
-         self._last_mouse_y = int(self._scale * ypos)
+     def _scroll_callback(self, window, x_offset, y_offset):
+         with self._gui_lock:
+-            mujoco.mjv_moveCamera(
++            _move_camera(
+                 self.model, mujoco.mjtMouse.mjMOUSE_ZOOM, 0, -0.05 * y_offset, self.scn, self.cam)
 diff --git a/mujoco_viewer/mujoco_viewer.py b/mujoco_viewer/mujoco_viewer.py
 index a86a1d6..d1bcc61 100644
 --- a/mujoco_viewer/mujoco_viewer.py
