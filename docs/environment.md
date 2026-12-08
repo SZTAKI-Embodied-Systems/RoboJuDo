@@ -79,6 +79,13 @@ script: [dummy_env.py](../robojudo/environment/dummy_env.py)
 
 script: [mujoco_env.py](../robojudo/environment/mujoco_env.py)
 
+**Viewer** (`MujocoEnvCfg.viewer`, script: [viewer.py](../robojudo/environment/utils/viewer.py)), part of `mujoco>=4`:
+
+- `"auto"` (default): the native MuJoCo window if `DISPLAY`/`WAYLAND_DISPLAY` is set, else the web viewer.
+- `"native"`: a minimal GLFW window (mouse: left rotate, right move, middle/scroll zoom). It has no built-in shortcuts, so all keys reach RoboJuDo, with real press, key repeat and release events (works on X11 and Wayland).
+- `"web"`: MuJoCo Studio web viewer, works headless. Open the printed `http://localhost:<port>/` (the first free port >= 8080); from another machine forward it with `ssh -L 8080:localhost:8080 <user>@<host>`. Keys are read from the browser tab (click it first). Camera follow is not available (use the mouse). The port has no authentication.
+- `"none"`: no viewer.
+
 ## [Environment](#environment) > [UnitreeEnv](#environment--unitreeenv)
 
 

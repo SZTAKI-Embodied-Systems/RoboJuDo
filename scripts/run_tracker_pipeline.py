@@ -61,6 +61,14 @@ def parse_args():
         default=None,
         help="Index of motion clip within a multi-motion .pt library",
     )
+    parser.add_argument(
+        "--viewer",
+        type=str,
+        choices=["auto", "native", "web", "none"],
+        default=None,
+        help="Sim viewer (overrides config): native window, web viewer (headless) or none",
+    )
+
     args = parser.parse_args()
     return args
 
@@ -88,6 +96,9 @@ def main():
 
     if any(not getattr(c, "motion_path", "x") for c in tracker_cfgs):
         raise SystemExit("--motion-path is required for this config (no default motion file)")
+
+    if args.viewer is not None:
+        cfg.env.viewer = args.viewer
 
     pipeline_type = cfg.pipeline_type
 

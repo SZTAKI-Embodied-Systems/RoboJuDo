@@ -36,6 +36,10 @@ class MujocoEnvCfg(EnvCfg):
 
     visualize_extras: bool = True  # TODO: remove
 
+    viewer: Literal["auto", "native", "web", "none"] = "auto"
+    """Viewer: native window, MuJoCo Studio web viewer (headless; open the printed URL, first free port >= 8080),
+    or none; auto = native window if a display is available, else web"""
+
     random_heading: bool = False
     """Randomize the robot's yaw heading on each spawn/reborn (useful for testing heading alignment)."""
 

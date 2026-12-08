@@ -1,7 +1,3 @@
-[submodule "third_party/mujoco_viewer"]
-	path = third_party/mujoco_viewer
-	url = https://github.com/rohanpsingh/mujoco-python-viewer
-	ignore = dirty
 [submodule "third_party/phc"]
 	path = third_party/phc
 	url = https://github.com/ZhengyiLuo/PHC

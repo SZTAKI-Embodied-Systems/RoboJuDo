@@ -4,8 +4,6 @@ import time
 import mujoco
 import numpy as np
 
-from robojudo.environment.utils.mujoco_viz import MujocoVisualizer
-
 from .tool_cfgs import ForwardKinematicCfg
 
 logger = logging.getLogger(__name__)
@@ -37,17 +35,11 @@ class MujocoKinematics:
         # debug viz
         self.debug_viz = self.cfg.debug_viz
         if self.debug_viz:
-            import mujoco_viewer
+            from robojudo.environment.utils.mujoco_viz import MujocoVisualizer
+            from robojudo.environment.utils.viewer import make_viewer
 
-            self.viewer = mujoco_viewer.MujocoViewer(  # TODO: BUGGY with multiple instances
-                self.model,
-                self.data,
-                width=900,
-                height=900,
-                hide_menus=True,
-            )
-            self.viewer.cam.distance = 3.0
-            self.viewer._render_every_frame = True
+            self.viewer = make_viewer(self.model, self.data, mode="auto")  # TODO: BUGGY with multiple instances
+            self.viewer.set_camera(distance=3.0)
             self.debug_viz_last_render_time = 0.0
 
             self.visualizer = MujocoVisualizer(self.viewer)
@@ -141,7 +133,7 @@ class MujocoKinematics:
 
         if self.debug_viz:
             if (time.time() - self.debug_viz_last_render_time) >= 0.02 and self.viewer.is_alive:
-                self.viewer.cam.lookat = self.data.qpos.astype(np.float32)[:3]
+                self.viewer.look_at(self.data.qpos[:3])
                 self.viewer.render()
                 self.debug_viz_last_render_time = time.time()
 

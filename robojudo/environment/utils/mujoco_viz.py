@@ -4,8 +4,16 @@ from scipy.spatial.transform import Rotation as sRot
 
 
 class MujocoVisualizer:
-    def __init__(self, viewer):
+    def __init__(self, viewer, to_world=None):
         self.viewer = viewer
+        self.to_world = to_world
+        """Optional (pos, quat xyzw or None) -> (pos, quat) mapping from the (born-place aligned) env frame
+        used by the policies to the MuJoCo world frame the viewer draws in"""
+
+    def _world(self, pos, quat=None):
+        if self.to_world is None:
+            return pos, quat
+        return self.to_world(pos, quat)
 
     # TODO: reset: clear all markers
 
@@ -17,8 +25,8 @@ class MujocoVisualizer:
         else:
             return
 
+        body_pos = self._world(body_pos)[0]
         for j in range(body_pos.shape[0]):
-            # need to modify mujoco_viewer to support this
             self.viewer.add_marker(
                 pos=body_pos[j],
                 size=0.05,
@@ -28,8 +36,9 @@ class MujocoVisualizer:
                 id=humanoid_id * 1000 + j,
             )
 
-    def draw_arrow(self, origin, root_quat, vec_local, color, scale=1.0, horizontal_only=False, id=0):
+    def draw_arrow(self, origin, root_quat, vec_local, color, scale=1.0, horizontal_only=False, id=0, width=0.02):
         vec_local = np.array(vec_local, dtype=float)
+        origin, root_quat = self._world(np.asarray(origin, dtype=float), root_quat)
         r = sRot.from_quat(root_quat)
 
         if horizontal_only:
@@ -57,7 +66,7 @@ class MujocoVisualizer:
         self.viewer.add_marker(
             pos=center_pos,
             mat=mat,
-            size=np.array([0.02, 0.02, scaled_length]),
+            size=np.array([width, width, scaled_length]),
             rgba=np.array(color),
             type=mujoco.mjtGeom.mjGEOM_ARROW,  # pyright: ignore[reportAttributeAccessIssue]
             id=3000 + id,

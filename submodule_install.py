@@ -84,4 +84,4 @@ if __name__ == "__main__":
     install_submodules(selected_modules)
 
     # Usage example:
-    # python submodule_install.py mujoco_viewer unitree_cpp
+    # python submodule_install.py unitree_cpp

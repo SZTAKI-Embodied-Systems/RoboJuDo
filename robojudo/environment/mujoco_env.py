@@ -1,15 +1,13 @@
 import logging
-import queue
 import time
 
-import glfw
 import mujoco
-import mujoco_viewer
 import numpy as np
 
 from robojudo.environment import Environment, env_registry
 from robojudo.environment.env_cfgs import MujocoEnvCfg
 from robojudo.environment.utils.mujoco_viz import MujocoVisualizer
+from robojudo.environment.utils.viewer import make_viewer
 from robojudo.utils.util_func import quat_rotate_inverse_np, quatToEuler
 
 logger = logging.getLogger(__name__)
@@ -33,25 +31,13 @@ class MujocoEnv(Environment):
         # mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
         mujoco.mj_step(self.model, self.data)  # pyright: ignore[reportAttributeAccessIssue]
 
-        self.viewer = mujoco_viewer.MujocoViewer(
-            self.model,
-            self.data,
-            width=1200,
-            height=900,
-            hide_menus=True,
-            diable_key_callbacks=True,
-        )
-        # Key events from the viewer window (works on X11 and Wayland; needs window focus).
-        # KeyboardCtrl reads this queue instead of a global pynput listener.
-        self.key_event_queue: queue.Queue = queue.Queue(maxsize=100)
-        glfw.set_key_callback(self.viewer.window, self._on_key)
-        self.viewer.cam.distance = 3.0
-        self.viewer.cam.elevation = -10.0
-        self.viewer.cam.azimuth = 180.0
-        # self.viewer._paused = True
+        self.viewer = make_viewer(self.model, self.data, mode=cfg_env.viewer)
+        # Key events from the viewer (native window or browser); KeyboardCtrl reads this queue.
+        self.key_event_queue = self.viewer.key_event_queue
+        self.viewer.set_camera(distance=3.0, elevation=-10.0, azimuth=180.0)
 
         if cfg_env.visualize_extras:
-            self.visualizer = MujocoVisualizer(self.viewer)
+            self.visualizer = MujocoVisualizer(self.viewer, to_world=self._aligned_to_world)
         else:
             self.visualizer = None
 
@@ -62,24 +48,13 @@ class MujocoEnv(Environment):
 
         self.update()  # get initial state
 
-    _SPECIAL_KEYS = {glfw.KEY_ESCAPE: "Key.esc", glfw.KEY_ENTER: "Key.enter", glfw.KEY_SPACE: "Key.space"}
-
-    def _on_key(self, window, key, scancode, action, mods):
-        """GLFW key callback: forward press/release as the same event dicts as the pynput thread."""
-        # GLFW key repeat counts as "pressed" again, like the pynput listener (held keys, e.g. walking)
-        name = glfw.get_key_name(key, scancode) or self._SPECIAL_KEYS.get(key)
-        if name is None:
-            return
-        event = {
-            "type": "keyboard",
-            "name": name,
-            "pressed": action != glfw.RELEASE,
-            "timestamp": time.time(),
-        }
-        try:
-            self.key_event_queue.put_nowait(event)
-        except queue.Full:
-            pass
+    def _aligned_to_world(self, pos, quat=None):
+        """Map a pose from the born-place aligned frame (env_data) to the MuJoCo world frame (what the viewer draws)."""
+        if not self.born_place_align:
+            return pos, quat
+        pos = self.base_align.unalign_pos(pos)
+        quat = None if quat is None else self.base_align.unalign_quat(quat)
+        return pos, quat
 
     def _apply_random_heading(self):
         """Rotate the root body by a random yaw if random_heading is enabled."""
@@ -167,9 +142,13 @@ class MujocoEnv(Environment):
         if hand_pose is not None:
             logger.info("Hand pose-->", hand_pose)
 
-        self.viewer.cam.lookat = self.data.qpos.astype(np.float32)[:3]
         if self.viewer.is_alive:
+            self.viewer.look_at(self.data.qpos[:3])
             self.viewer.render()
+        if self.viewer.closed_by_user:
+            logger.warning("Viewer window closed, shutting down.")
+            self.shutdown()
+            raise SystemExit(0)
 
         for _ in range(self.sim_decimation):
             torque = (pd_target - self.dof_pos) * self.stiffness - self.dof_vel * self.damping
@@ -189,7 +168,6 @@ if __name__ == "__main__":
     from robojudo.config.g1.env.g1_mujuco_env_cfg import G1MujocoEnvCfg
 
     mujoco_env = MujocoEnv(cfg_env=G1MujocoEnvCfg())
-    mujoco_env.viewer._paused = False
 
     while True:
         # mujoco_env.update()

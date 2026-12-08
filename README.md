@@ -191,9 +191,9 @@ For example, see [unitree_setup.md](docs/unitree_setup.md) for Unitree robots.
 
 **Step 1: Configure modules**
 
-Edit [submodule_cfg.yaml](./submodule_cfg.yaml) to select modules, by setting `install` as `true`.
+Edit [submodule_cfg.yaml](./submodule_cfg.yaml) to select optional modules, by setting `install` as `true`.
 
-> As default, `mujoco_viewer` is selected for sim2sim.
+> The sim2sim viewer is part of `mujoco>=4` (native window, or a headless web viewer), so no submodule is needed for it.
 
 **Step 2: Install modules**
 
@@ -205,13 +205,7 @@ python submodule_install.py
 # python submodule_install.py unitree_cpp
 ```
 
-> Using uv: run the script inside the activated `.venv` (it calls `uv pip install` since uv venvs have no pip), or do it by hand:
-> ```bash
-> git submodule update --init third_party/mujoco_viewer
-> git -C third_party/mujoco_viewer apply ../patches/mujoco_viewer.patch
-> uv pip install -e third_party/mujoco_viewer
-> ```
-> The patched viewer works with current MuJoCo (4.x); the patch includes the fix for the `mjv_moveCamera` signature change in MuJoCo 3.11.
+> Using uv: run the script inside the activated `.venv` (it calls `uv pip install` since uv venvs have no pip).
 
 > Unitree SDK with uv (real robot only): `unitree_sdk2py` builds `cyclonedds`, which needs the CycloneDDS install, e.g.
 > `CYCLONEDDS_HOME=~/cyclonedds/install uv pip install -e ~/unitree_sdk2_python` (see the SDK README).

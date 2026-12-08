@@ -122,14 +122,17 @@ class UnitreePolicy(Policy):
             horizontal_only=True,
             id=1,
         )
+        # turn command: same origin as the move arrows, points left for positive yaw, thicker, half the length of the
+        # vy arrow for the same value
         visualizer.draw_arrow(
-            base_pos + np.array([0.0, 0, 0.6]),
+            base_pos,
             base_quat,
             [0, command_yaw, 0],
-            color=[1, 1, 1, 1],
-            scale=2,
+            color=[0, 0, 1, 1],
+            scale=0.75,
             horizontal_only=True,
             id=2,
+            width=0.03,
         )
 
 

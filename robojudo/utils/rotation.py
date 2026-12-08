@@ -60,6 +60,14 @@ class TransformAlignment:
         pos_aligned = self.align_pos(pos)
         return quat_aligned, pos_aligned
 
+    def unalign_pos(self, pos_aligned):
+        """Inverse of align_pos: aligned position -> original (world) frame. Input: (3,) or (N,3)"""
+        return self.R_base.apply(np.asarray(pos_aligned)) + self.p_base
+
+    def unalign_quat(self, quat_aligned):
+        """Inverse of align_quat. Input/Output: [x,y,z,w]"""
+        return (self.R_base * sRot.from_quat(quat_aligned)).as_quat()
+
 
 if __name__ == "__main__":
     # base: 90° yaw, pos [1,0,0]

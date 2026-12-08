@@ -1,15 +1,5 @@
 # Configuration file for optional submodules
-# Default as minimal installation, with only mujoco_viewer
-
-
-# For MujocoEnv and Kinematics Visualization
-# can be skipped on real robot
-mujoco_viewer: 
-  install: true
-  path: third_party/mujoco_viewer
-  patches: 
-    # Patch for visualization draw
-    - ../patches/mujoco_viewer.patch
+# Default as minimal installation, no optional submodule
 
 
 # Python binding for Unitree SDK2, https://github.com/HansZ8/unitree_cpp
