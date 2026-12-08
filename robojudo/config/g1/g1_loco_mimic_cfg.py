@@ -1,4 +1,4 @@
-from robojudo.config import ASSETS_DIR, cfg_registry
+from robojudo.config import cfg_registry
 from robojudo.controller.ctrl_cfgs import (
     JoystickCtrlCfg,  # noqa: F401
     KeyboardCtrlCfg,  # noqa: F401
@@ -255,6 +255,9 @@ class g1_locomimic_protomotions(RlLocoMimicPipelineCfg):
     After switching to the tracker the robot ramps to the tracker's default standing pose and holds it;
     press `r` to play the selected clip (`x`: fade in, `b`: hold default pose, `n`/`m`: previous/next clip).
     Keyboard: w/s/a/d/q/e walk and turn (hold), `l` locomotion, `t` tracker, `i` sim reborn, `esc` shutdown.
+
+    Run with scripts/run_tracker_pipeline.py, which takes the tracker files (`--motion-path` is required,
+    `--onnx-path` defaults to the original tracker, `--motion-index` defaults to 0).
     """
 
     robot: str = "g1"
@@ -280,12 +283,10 @@ class g1_locomimic_protomotions(RlLocoMimicPipelineCfg):
     interp_durations_mimic_loco: list[int] = [12, 38, 0]
 
     loco_policy: G1UnitreeWoGaitPolicyCfg = G1UnitreeWoGaitPolicyCfg()
-    mimic_policies: list[ProtoMotionsTrackerPolicyCfg] = [
-        ProtoMotionsTrackerPolicyCfg(
-            motion_path=(ASSETS_DIR / "motions/g1/g1_bones_seed_selection.pt").as_posix(),
-            motion_index=0,
-        ),
-    ]
+    # Tracker ONNX (default: original g1-bones-deploy) and motion file are passed on the command line:
+    #   python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions \
+    #       [--onnx-path /path/to/unified_pipeline.onnx] --motion-path /path/to/motions.pt [--motion-index 0]
+    mimic_policies: list[ProtoMotionsTrackerPolicyCfg] = [ProtoMotionsTrackerPolicyCfg()]
 
 
 @cfg_registry.register

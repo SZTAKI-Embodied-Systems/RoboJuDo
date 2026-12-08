@@ -9,6 +9,10 @@ Usage::
     python scripts/run_tracker_pipeline.py -c g1_protomotions_tracker \\
         --onnx-path /path/to/unified_pipeline.onnx \\
         --motion-path /path/to/motion.motion
+
+    # also works for the loco-mimic configs (overrides the tracker among their mimic policies):
+    python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions \\
+        --onnx-path /path/to/unified_pipeline.onnx --motion-path /path/to/motions.pt --motion-index 0
 """
 
 # Fix OMP perfmance issue on ARM platform (Jetson)
@@ -68,13 +72,22 @@ def main():
 
     cfg: RlPipelineCfg = config_manager.get_cfg()
 
-    # Override policy paths from CLI arguments.
-    if args.onnx_path is not None and hasattr(cfg, "policy"):
-        cfg.policy.onnx_path = args.onnx_path
-    if args.motion_path is not None and hasattr(cfg, "policy"):
-        cfg.policy.motion_path = args.motion_path
-    if args.motion_index is not None and hasattr(cfg, "policy"):
-        cfg.policy.motion_index = args.motion_index
+    # Override tracker policy paths from CLI arguments.
+    # Single-policy pipelines: cfg.policy; loco-mimic pipelines: the tracker among cfg.mimic_policies.
+    if hasattr(cfg, "policy"):
+        tracker_cfgs = [cfg.policy]
+    else:
+        tracker_cfgs = [p for p in getattr(cfg, "mimic_policies", []) if hasattr(p, "motion_path")]
+    for tracker_cfg in tracker_cfgs:
+        if args.onnx_path is not None:
+            tracker_cfg.onnx_path = args.onnx_path
+        if args.motion_path is not None:
+            tracker_cfg.motion_path = args.motion_path
+        if args.motion_index is not None:
+            tracker_cfg.motion_index = args.motion_index
+
+    if any(not getattr(c, "motion_path", "x") for c in tracker_cfgs):
+        raise SystemExit("--motion-path is required for this config (no default motion file)")
 
     pipeline_type = cfg.pipeline_type
 
