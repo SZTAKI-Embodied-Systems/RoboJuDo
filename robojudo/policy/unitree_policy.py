@@ -10,12 +10,15 @@ from robojudo.utils.util_func import command_remap, get_gravity_orientation
 class UnitreePolicy(Policy):
     cfg_policy: UnitreePolicyCfg
 
+    _LOCO_KEYS = frozenset("wsadeq")  # keyboard keys with held state: move (w/s/a/d) and turn (q/e)
+
     def __init__(self, cfg_policy, device):
         super().__init__(cfg_policy=cfg_policy, device=device)
 
         self.obs_scales = self.cfg_policy.obs_scales
         self.max_cmd = self.cfg_policy.max_cmd
         self.commands_map = self.cfg_policy.commands_map
+        self._held_keys: set[str] = set()  # keyboard keys currently held (survives steps without key events)
 
         self.reset()
 
@@ -44,23 +47,24 @@ class UnitreePolicy(Policy):
                 commands[2] = command_remap(rx, self.commands_map[2])
                 break
             if key in ["KeyboardCtrl"]:
-                keys = ctrl_data[key]["keyboard_event"]
-                for event in keys:
+                # Track held keys: key auto-repeat is slower than the control rate, so events alone
+                # would make the command flicker between full and zero.
+                for event in ctrl_data[key]["keyboard_event"]:
                     if event["type"] == "keyboard":
-                        value = event["pressed"] * 1.5
-                        match event["name"]:
-                            case "w":
-                                commands[0] = command_remap(value, self.commands_map[0])
-                            case "s":
-                                commands[0] = command_remap(-value, self.commands_map[0])
-                            case "a":
-                                commands[1] = command_remap(-value, self.commands_map[1])
-                            case "d":
-                                commands[1] = command_remap(value, self.commands_map[1])
-                            case "e":
-                                commands[2] = command_remap(value, self.commands_map[2])
-                            case "q":
-                                commands[2] = command_remap(-value, self.commands_map[2])
+                        name = event["name"].lower() if len(event["name"]) == 1 else event["name"]
+                        if name not in self._LOCO_KEYS:
+                            continue  # other keys (mode switches etc.) stay one-shot triggers handled by KeyboardCtrl
+                        if event["pressed"]:
+                            self._held_keys.add(name)
+                        else:
+                            self._held_keys.discard(name)
+
+                def axis(pos: str, neg: str) -> float:
+                    return 1.5 * (pos in self._held_keys) - 1.5 * (neg in self._held_keys)
+
+                commands[0] = command_remap(axis("w", "s"), self.commands_map[0])
+                commands[1] = command_remap(axis("d", "a"), self.commands_map[1])
+                commands[2] = command_remap(axis("e", "q"), self.commands_map[2])
                 break
         return commands
 
