@@ -389,9 +389,9 @@ class g1_protomotions_tracker_real(g1_protomotions_tracker):
     """
 
     env: G1RealEnvCfg = G1RealEnvCfg(
-        env_type="UnitreeEnv",
+        env_type="UnitreeCppEnv", # Robot: UnitreeCppEnv, PC: UnitreeEnv
         unitree=G1UnitreeCfg(
-            net_if="enx2887ba59bf0a",
+            net_if="eth0", # Robot: eth0, PC: enx2887ba59bf0a
         ),
         born_place_align=False,
     )
