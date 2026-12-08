@@ -1,4 +1,4 @@
-from robojudo.policy.policy_cfgs import UnitreePolicyCfg, UnitreeWoGaitPolicyCfg
+from robojudo.policy.policy_cfgs import MjLabLocoPolicyCfg, UnitreePolicyCfg, UnitreeWoGaitPolicyCfg
 from robojudo.tools.tool_cfgs import DoFConfig
 
 
@@ -124,3 +124,11 @@ class G1UnitreeWoGaitPolicyCfg(UnitreeWoGaitPolicyCfg):
         "dof_vel": obs_dof.num_dofs,
         "actions": action_dof.num_dofs,
     }
+
+
+class G1MjLabLocoPolicyCfg(MjLabLocoPolicyCfg):
+    robot: str = "g1"
+
+    # Placeholder DoF configs, replaced by the ONNX metadata when the policy is created.
+    obs_dof: DoFConfig = DoFConfig(joint_names=["placeholder"], default_pos=[0.0])
+    action_dof: DoFConfig = DoFConfig(joint_names=["placeholder"], default_pos=[0.0])

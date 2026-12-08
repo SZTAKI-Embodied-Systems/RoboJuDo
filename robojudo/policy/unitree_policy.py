@@ -1,8 +1,10 @@
 import numpy as np
+import onnxruntime as ort
 
 from robojudo.environment.utils.mujoco_viz import MujocoVisualizer
 from robojudo.policy import Policy, policy_registry
-from robojudo.policy.policy_cfgs import UnitreePolicyCfg, UnitreeWoGaitPolicyCfg
+from robojudo.policy.policy_cfgs import MjLabLocoPolicyCfg, UnitreePolicyCfg, UnitreeWoGaitPolicyCfg
+from robojudo.tools.tool_cfgs import DoFConfig
 from robojudo.utils.util_func import command_remap, get_gravity_orientation
 
 
@@ -166,3 +168,61 @@ class UnitreeWoGaitPolicy(UnitreePolicy):
             "commands": commands,
         }
         return obs, extras
+
+
+@policy_registry.register
+class MjLabLocoPolicy(UnitreePolicy):
+    """unitree_rl_mjlab locomotion policy (ONNX, observation normalizer baked in).
+
+    obs (98) = [ang_vel, gravity, command, sin/cos(phase), dof_pos - default, dof_vel, last_action];
+    pd_target = default + action_scale[i] * action[i]. Everything else comes from the ONNX metadata.
+    """
+
+    cfg_policy: MjLabLocoPolicyCfg
+
+    def __init__(self, cfg_policy, device):
+        self._session = ort.InferenceSession(cfg_policy.policy_file, providers=["CPUExecutionProvider"])
+        meta = self._session.get_modelmeta().custom_metadata_map
+
+        def floats(key):
+            return [float(v) for v in meta[key].split(",")]
+
+        dof_cfg = DoFConfig(
+            joint_names=meta["joint_names"].split(","),
+            default_pos=floats("default_joint_pos"),
+            stiffness=floats("joint_stiffness"),
+            damping=floats("joint_damping"),
+        )
+        cfg_policy = cfg_policy.model_copy(update={"obs_dof": dof_cfg, "action_dof": dof_cfg})
+        super().__init__(cfg_policy=cfg_policy, device=device)
+        self._action_scale = np.array(floats("action_scale"))
+
+    def _get_commands(self, ctrl_data):
+        commands = super()._get_commands(ctrl_data) * self.max_cmd
+        return np.clip(commands, self.cfg_policy.cmd_min, self.cfg_policy.cmd_max)
+
+    def get_observation(self, env_data, ctrl_data):
+        commands = self._get_commands(ctrl_data)
+
+        period = self.cfg_policy.gait_period
+        phase = (self.timestep * self.dt % period) / period
+        moving = np.hypot(commands[0], commands[1]) + abs(commands[2]) > 0.1
+        sin_cos = [np.sin(2 * np.pi * phase), np.cos(2 * np.pi * phase)] if moving else [0.0, 0.0]
+
+        obs = np.concatenate(
+            [
+                env_data.base_ang_vel,
+                get_gravity_orientation(env_data.base_quat),
+                commands,
+                sin_cos,
+                env_data.dof_pos - self.default_dof_pos,
+                env_data.dof_vel,
+                self.last_action,
+            ]
+        ).astype(np.float32)
+        return obs, {"phase": phase, "commands": commands}
+
+    def get_action(self, obs):
+        action = self._session.run(None, {"obs": obs[None]})[0][0]
+        self.last_action = action.copy()  # raw action is fed back, as in training
+        return action * self._action_scale

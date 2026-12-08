@@ -82,6 +82,35 @@ class UnitreePolicyCfg(PolicyCfg):
     ]
 
 
+class MjLabLocoPolicyCfg(UnitreePolicyCfg):
+    """Locomotion policy trained with unitree_rl_mjlab (exported `policy.onnx`).
+
+    Joint names, default pose, gains and per-joint action scale are read from the ONNX metadata.
+    """
+
+    policy_type: str = "MjLabLocoPolicy"
+    policy_name: str = "flat_it10000"
+    onnx_path: str | None = None  # absolute path, overrides policy_name
+    disable_autoload: bool = True  # the ONNX is loaded by the policy itself
+
+    @property
+    def policy_file(self) -> str:
+        if self.onnx_path is not None:
+            return self.onnx_path
+        return (ASSETS_DIR / f"models/{self.robot}/mjlab_loco/{self.policy_name}.onnx").as_posix()
+
+    gait_period: float = 0.6  # [s], as trained
+    # commands_map gives physical commands (stick/key in [-1, 1] -> [min, 0, max]), clipped to the trained ranges
+    max_cmd: list[float] = [1.0, 1.0, 1.0]
+    commands_map: list[list[float]] = [
+        [-0.5, 0.0, 1.0],
+        [0.5, 0.0, -0.5],
+        [1.0, 0.0, -1.0],
+    ]
+    cmd_min: list[float] = [-0.5, -0.5, -1.0]
+    cmd_max: list[float] = [1.0, 0.5, 1.0]
+
+
 class UnitreeWoGaitPolicyCfg(PolicyCfg):
     class ObsScalesCfg(Config):
         ang_vel: float = 0.2

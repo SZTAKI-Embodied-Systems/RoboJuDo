@@ -30,7 +30,10 @@ from .policy.g1_kungfubot_policy_cfg import G1KungfuBotGeneralPolicyCfg, G1Kungf
 from .policy.g1_protomotions_tracker_cfg import ProtoMotionsTrackerPolicyCfg  # noqa: F401
 from .policy.g1_smooth_policy_cfg import G1SmoothPolicyCfg  # noqa: F401
 from .policy.g1_twist_policy_cfg import G1TwistPolicyCfg  # noqa: F401
-from .policy.g1_unitree_policy_cfg import G1UnitreePolicyCfg, G1UnitreeWoGaitPolicyCfg  # noqa: F401
+from .policy.g1_unitree_policy_cfg import (  # noqa: F401
+    G1MjLabLocoPolicyCfg,
+    G1UnitreeWoGaitPolicyCfg,
+)
 
 # ================= LocoMotion + MotionMimic Policy Switch Configs ================= #
 
@@ -282,7 +285,9 @@ class g1_locomimic_protomotions(RlLocoMimicPipelineCfg):
     interp_durations_loco_mimic: list[int] = [0, 38, 12]
     interp_durations_mimic_loco: list[int] = [12, 38, 0]
 
-    loco_policy: G1UnitreeWoGaitPolicyCfg = G1UnitreeWoGaitPolicyCfg()
+    loco_policy: G1MjLabLocoPolicyCfg = G1MjLabLocoPolicyCfg()
+    # loco_policy: G1UnitreeWoGaitPolicyCfg = G1UnitreeWoGaitPolicyCfg()
+    # Loco ONNX (mjlab policy): set onnx_path / policy_name in G1MjLabLocoPolicyCfg(). 
     # Tracker ONNX (default: original g1-bones-deploy) and motion file are passed on the command line:
     #   python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions \
     #       [--onnx-path /path/to/unified_pipeline.onnx] --motion-path /path/to/motions.pt [--motion-index 0]
