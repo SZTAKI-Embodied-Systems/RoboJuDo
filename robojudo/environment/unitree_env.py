@@ -52,6 +52,7 @@ class UnitreeEnv(Environment):
 
         self.RemoteControllerHandler = None
         self.robot = self.cfg_env.unitree.robot
+        self._set_startup_led()
         self._control_dt = self.cfg_env.unitree.control_dt
         self._msg_type = self.cfg_env.unitree.msg_type
         self._dof_idx = self.cfg_env.joint2motor_idx
@@ -156,6 +157,20 @@ class UnitreeEnv(Environment):
                 logger.info(f"[UnitreeEnv] {self.robot} mode_machine set to {mode_machine}")
                 self.mode_machine_ = mode_machine
                 init_cmd_hg(self.low_cmd, self.mode_machine_, self.mode_pr_)
+
+    def _set_startup_led(self):
+        """Head LED red while RoboJuDo is running (G1 only; cosmetic, never stops the pipeline)."""
+        if self.robot != "g1":
+            return
+        try:
+            from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient  # type: ignore
+
+            audio_client = AudioClient()
+            audio_client.SetTimeout(3.0)
+            audio_client.Init()
+            audio_client.LedControl(255, 0, 0)
+        except Exception as e:
+            logger.warning(f"[UnitreeEnv] could not set LED: {e}")
 
     def self_check(self):
         assert self._init_done, "[UnitreeEnv] not inited as expected, no data received."
