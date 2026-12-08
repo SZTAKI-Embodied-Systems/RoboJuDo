@@ -66,15 +66,14 @@ class MujocoEnv(Environment):
 
     def _on_key(self, window, key, scancode, action, mods):
         """GLFW key callback: forward press/release as the same event dicts as the pynput thread."""
-        if action == glfw.REPEAT:
-            return
+        # GLFW key repeat counts as "pressed" again, like the pynput listener (held keys, e.g. walking)
         name = glfw.get_key_name(key, scancode) or self._SPECIAL_KEYS.get(key)
         if name is None:
             return
         event = {
             "type": "keyboard",
             "name": name,
-            "pressed": action == glfw.PRESS,
+            "pressed": action != glfw.RELEASE,
             "timestamp": time.time(),
         }
         try:
