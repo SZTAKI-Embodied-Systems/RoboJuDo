@@ -17,7 +17,7 @@ python scripts/run_tracker_pipeline.py -c g1_protomotions_tracker \
 # Loco + Tracker
 
 ## sim2sim
-python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions --motion-path assets/motions/g1/g1_bones_seed_selection.pt
+python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions --motion-path assets/motions/g1/g1_bones_seed_selection.pt --viewer auto
 
 # sim2real
 python scripts/run_tracker_pipeline.py -c g1_locomimic_protomotions_real --motion-path assets/motions/g1/g1_bones_seed_selection.pt
