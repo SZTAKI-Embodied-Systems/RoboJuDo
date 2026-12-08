@@ -1,7 +1,5 @@
 # Activate the virtual environment and navigate to the project directory
-PC:    cd ~/code/RoboJuDo && source .venv/bin/activate
-ROBOT: source ~/python/venv_robojudo_311/bin/activate
-cd code/Robojudo....
+cd ~/code/RoboJuDo && source .venv/bin/activate
 
 # Tracker policy
 

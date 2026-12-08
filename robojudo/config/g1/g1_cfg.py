@@ -397,15 +397,17 @@ class g1_protomotions_tracker_real(g1_protomotions_tracker):
     )
     ctrl: list[UnitreeCtrlCfg | ApiCtrlCfg] = [
         UnitreeCtrlCfg(
-            triggers = {
-            "L1+A": "[SHUTDOWN]",
-            "X": "[MOTION_FADE_IN]",
-            "B": "[MOTION_FADE_OUT]",
-            "Y": "[MOTION_RESET]",
-            "Down": "[MOTION_PREV]",
-            "Up": "[MOTION_NEXT]",
-        # Note: combo keys supported: "L1+R1+A": "[TEST]",
-    }),
+            combination_init_buttons=["L1", "R1", "L2", "R2"],
+            triggers={
+                "L2+B": "[SHUTDOWN]",
+                "X": "[MOTION_FADE_IN]",
+                "A": "[MOTION_FADE_OUT]",
+                "Y": "[MOTION_RESET]",
+                "Down": "[MOTION_PREV]",
+                "Up": "[MOTION_NEXT]",
+                # Note: combo keys supported: "L1+R1+A": "[TEST]",
+            }
+        ),
         ApiCtrlCfg(port=8010),
     ]
     do_safety_check: bool = True

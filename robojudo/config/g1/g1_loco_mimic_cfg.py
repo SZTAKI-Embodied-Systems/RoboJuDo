@@ -300,7 +300,7 @@ class g1_locomimic_protomotions_real(g1_locomimic_protomotions):
     """
 
     env: G1RealEnvCfg = G1RealEnvCfg(
-        env_type="UnitreeEnv",
+        env_type="UnitreeCppEnv",
         unitree=G1UnitreeCfg(
             net_if="eth0",  # note: change to your network interface
         ),
@@ -308,13 +308,14 @@ class g1_locomimic_protomotions_real(g1_locomimic_protomotions):
     )
     ctrl: list[UnitreeCtrlCfg] = [
         UnitreeCtrlCfg(
+            combination_init_buttons=["L1", "R1", "L2", "R2"],
             triggers={
-                "L1+A": "[SHUTDOWN]",
-                "Select": "[POLICY_LOCO]",
-                "Start": "[POLICY_MIMIC]",
+                "L2+B": "[SHUTDOWN]",
+                "Left": "[POLICY_LOCO]",
+                "Right": "[POLICY_MIMIC]",
                 "Y": "[MOTION_RESET]",
                 "X": "[MOTION_FADE_IN]",
-                "B": "[MOTION_FADE_OUT]",
+                "A": "[MOTION_FADE_OUT]",
                 "Up": "[MOTION_PREV]",
                 "Down": "[MOTION_NEXT]",
             },
