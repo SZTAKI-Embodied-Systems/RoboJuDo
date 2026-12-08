@@ -1,4 +1,4 @@
-from robojudo.config import cfg_registry
+from robojudo.config import ASSETS_DIR, cfg_registry
 from robojudo.controller.ctrl_cfgs import (
     JoystickCtrlCfg,  # noqa: F401
     KeyboardCtrlCfg,  # noqa: F401
@@ -27,6 +27,7 @@ from .policy.g1_asap_policy_cfg import G1AsapLocoPolicyCfg, G1AsapPolicyCfg  # n
 from .policy.g1_beyondmimic_policy_cfg import G1BeyondMimicPolicyCfg  # noqa: F401
 from .policy.g1_h2h_policy_cfg import G1H2HPolicyCfg  # noqa: F401
 from .policy.g1_kungfubot_policy_cfg import G1KungfuBotGeneralPolicyCfg, G1KungfuBotPolicyCfg  # noqa: F401
+from .policy.g1_protomotions_tracker_cfg import ProtoMotionsTrackerPolicyCfg  # noqa: F401
 from .policy.g1_smooth_policy_cfg import G1SmoothPolicyCfg  # noqa: F401
 from .policy.g1_twist_policy_cfg import G1TwistPolicyCfg  # noqa: F401
 from .policy.g1_unitree_policy_cfg import G1UnitreePolicyCfg, G1UnitreeWoGaitPolicyCfg  # noqa: F401
@@ -242,3 +243,81 @@ class g1_locomimic_asap_full(G1RlLocoMimicPipelineCfg):
                     motion_length_s=motion_length_s,
                 )
             )
+
+
+# ================= Unitree Locomotion + ProtoMotions Tracker ================= #
+
+@cfg_registry.register
+class g1_locomimic_protomotions(RlLocoMimicPipelineCfg):
+    """
+    Unitree 29-DoF locomotion (Wo-Gait) + ProtoMotions tracker (original g1-bones-deploy), Sim2Sim.
+
+    After switching to the tracker the robot ramps to the tracker's default standing pose and holds it;
+    press `r` to play the selected clip (`x`: fade in, `b`: hold default pose, `n`/`m`: previous/next clip).
+    Keyboard: w/s/a/d/q/e walk and turn (hold), `l` locomotion, `t` tracker, `i` sim reborn, `esc` shutdown.
+    """
+
+    robot: str = "g1"
+    env: G1MujocoEnvCfg = G1MujocoEnvCfg()
+    ctrl: list[KeyboardCtrlCfg] = [
+        KeyboardCtrlCfg(
+            triggers={
+                "Key.esc": "[SHUTDOWN]",
+                "i": "[SIM_REBORN]",
+                "l": "[POLICY_LOCO]",
+                "t": "[POLICY_MIMIC]",
+                "r": "[MOTION_RESET]",
+                "x": "[MOTION_FADE_IN]",
+                "b": "[MOTION_FADE_OUT]",
+                "n": "[MOTION_PREV]",
+                "m": "[MOTION_NEXT]",
+            }
+        ),
+    ]
+
+    # Faster loco <-> tracker handover: 1 s (50 steps at 50 Hz) each way, [wait, ramp, settle] steps
+    interp_durations_loco_mimic: list[int] = [0, 38, 12]
+    interp_durations_mimic_loco: list[int] = [12, 38, 0]
+
+    loco_policy: G1UnitreeWoGaitPolicyCfg = G1UnitreeWoGaitPolicyCfg()
+    mimic_policies: list[ProtoMotionsTrackerPolicyCfg] = [
+        ProtoMotionsTrackerPolicyCfg(
+            motion_path=(ASSETS_DIR / "motions/g1/g1_bones_seed_selection.pt").as_posix(),
+            motion_index=0,
+        ),
+    ]
+
+
+@cfg_registry.register
+class g1_locomimic_protomotions_real(g1_locomimic_protomotions):
+    """
+    Unitree 29-DoF locomotion + ProtoMotions tracker, Sim2Real (Unitree remote).
+    Warning: Make sure the policies are stable for real robot before using it.
+
+    Remote: sticks walk/turn, Select locomotion, Start tracker, Y play clip (reset), X fade in,
+    B hold default pose, Up/Down previous/next clip, L1+A shutdown.
+    """
+
+    env: G1RealEnvCfg = G1RealEnvCfg(
+        env_type="UnitreeEnv",
+        unitree=G1UnitreeCfg(
+            net_if="eth0",  # note: change to your network interface
+        ),
+        born_place_align=False,
+    )
+    ctrl: list[UnitreeCtrlCfg] = [
+        UnitreeCtrlCfg(
+            triggers={
+                "L1+A": "[SHUTDOWN]",
+                "Select": "[POLICY_LOCO]",
+                "Start": "[POLICY_MIMIC]",
+                "Y": "[MOTION_RESET]",
+                "X": "[MOTION_FADE_IN]",
+                "B": "[MOTION_FADE_OUT]",
+                "Up": "[MOTION_PREV]",
+                "Down": "[MOTION_NEXT]",
+            },
+        ),
+    ]
+
+    do_safety_check: bool = True  # enable safety check for real robot

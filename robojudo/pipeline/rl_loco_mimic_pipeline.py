@@ -34,9 +34,16 @@ class PolicyInterpManager(PolicyManager):
         env: Environment,
         loco_dof_pos: np.ndarray | None = None,
         device: str = "cpu",
+        durations_loco_mimic: list[int] | None = None,
+        durations_mimic_loco: list[int] | None = None,
     ):
         cfg_policies_all = [cfg_policy_loco] + cfg_policies
         super().__init__(cfg_policies_all, env, device)
+
+        if durations_loco_mimic is not None:
+            self.DURATIONS_LOCO_MIMIC = list(durations_loco_mimic)
+        if durations_mimic_loco is not None:
+            self.DURATIONS_MIMIC_LOCO = list(durations_mimic_loco)
 
         self.policy_loco_id = 0
         self.policy_mimic_num = len(cfg_policies)
@@ -147,7 +154,11 @@ class PolicyInterpManager(PolicyManager):
             logger.warning("Already in mimic policy.")
             return
         policy_mimic_id = self.policy_mimic_ids[self.policy_mimic_idx]
-        self.policy_by_id(policy_mimic_id).reset()
+        policy_mimic = self.policy_by_id(policy_mimic_id)
+        policy_mimic.reset()
+        if hasattr(policy_mimic, "set_default_pose_mode"):
+            # hold the default pose after switching, until [MOTION_RESET] / [MOTION_FADE_IN]
+            policy_mimic.set_default_pose_mode(True)
         self.warmup_policy_indices.add(policy_mimic_id)
         self._interpolate_init(
             get_target_pos=lambda: self.policy_by_id(policy_mimic_id).get_init_dof_pos(),
@@ -196,6 +207,8 @@ class RlLocoMimicPipeline(RlMultiPolicyPipeline):
             env=self.env,
             loco_dof_pos=self.loco_dof_pos,
             device=self.device,
+            durations_loco_mimic=self.cfg.interp_durations_loco_mimic,
+            durations_mimic_loco=self.cfg.interp_durations_mimic_loco,
         )
         self.env.update_dof_cfg(override_cfg=self.policy.cfg_action_dof)
         self.visualizer = self.env.visualizer
@@ -222,6 +235,8 @@ class RlLocoMimicPipeline(RlMultiPolicyPipeline):
                         logger.info("Mimic motion done, switch to locomotion policy.")
 
         for command in commands:
+            if self._handle_motion_switch_command(command):  # [MOTION_NEXT/PREV/SET], active mimic policy only
+                continue
             match command:
                 case "[SHUTDOWN]":
                     logger.warning("Emergency shutdown!")
@@ -230,6 +245,11 @@ class RlLocoMimicPipeline(RlMultiPolicyPipeline):
                     if hasattr(self.env, "reborn"):
                         logger.warning("Simulation Env reborn!")
                         self.env.reborn()  # pyright: ignore[reportAttributeAccessIssue]
+                case "[MOTION_FADE_OUT]":
+                    if self.policy_manager.current_policy_id != self.policy_manager.policy_loco_id:
+                        if self._has_default_pose_mode:
+                            logger.info("Fade out — hold default pose")
+                            self._set_default_pose_mode(True)
                 case cmd if cmd.startswith("[POLICY_SWITCH]"):
                     switch_target = cmd.split(",")[1]
                     if switch_target == "NEXT":

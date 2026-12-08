@@ -71,6 +71,12 @@ class RlLocoMimicPipelineCfg(PipelineCfg):
     upper_dof_override_indices: list[int] | None = []
     """Indices of the upper body DOFs to be overridden"""
 
+    # ===== Policy switch interpolation =====
+    interp_durations_loco_mimic: list[int] = [0, 75, 25]
+    """[wait, ramp, settle] steps of the loco -> mimic switch"""
+    interp_durations_mimic_loco: list[int] = [25, 75, 0]
+    """[wait, ramp, settle] steps of the mimic -> loco switch"""
+
     @model_validator(mode="after")
     def check_upper_dof(self):
         if self.upper_dof_pos_default is not None:

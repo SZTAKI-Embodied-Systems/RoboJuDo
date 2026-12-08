@@ -216,6 +216,14 @@ class ProtoMotionsTrackerPolicy(Policy):
     def reset(self):
         self._reset_runtime_state(default_pose_mode=False)
 
+    def get_init_dof_pos(self) -> np.ndarray:
+        """Default standing pose (what default-pose mode holds), not the clip's first frame.
+
+        Used e.g. as the ramp target when a loco-mimic pipeline switches to this policy:
+        some clips do not start from a stable standing pose.
+        """
+        return self._default_dof_pos.copy()
+
     def _reset_runtime_state(self, default_pose_mode: bool):
         self._frame = 0
         self._prev_pd = None
